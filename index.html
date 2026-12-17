@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FUN | بازی‌های جی‌اکس۳</title>
+<link rel="stylesheet" href="style.css">
+<header><a href="#" class="logo" aria-label="خانه FUN"><svg viewBox="0 0 40 34"><path fill="#b9ff57" stroke="currentColor" stroke-width="3" d="M10 8V4H6V1h5v5h18V1h5v4h-4v4h5v5h4v12h-5v-5h-4v7h-5v4h-5v-5h5v-4H15v4h5v5h-5v-4h-5v-7H6v5H1V14h4V9Z"/><path d="M11 13h5v5h-5zm13 0h5v5h-5z"/></svg>FUN</a>
+<nav><button id="sound" aria-label="صدا"></button><button id="help" aria-label="راهنما">?</button></nav></header>
+<main id="menu"><h1><i>✦</i> چی بازی <span>کنیم؟</span> <i>✦</i></h1>
+<section>
+<a class="card" href="#teams"><div class="cover" id="fight"></div><article><div><h2>نبرد تیم‌ها</h2>نخ‌ها رو ببر یا اسلحه بردار و شلیک کن!</div><b>بازی <em>◀︎</em></b></article></a>
+<a class="card purple" href="#balls"><div class="cover" id="spin"></div><article><div><h2>توپ‌های دوقلو</h2>هر توپی که له بشه، دوتا می‌شه!</div><b>بازی <em>◀︎</em></b></article></a>
+</section></main>
+<main id="game" hidden><div class="bar"><a href="#">→ منوی بازی‌ها</a><h2 id="title"></h2></div><div class="layout"><div class="arena"><canvas width="1100" height="1100"></canvas></div><aside><strong id="status"></strong><div id="options"></div><label>سرعت بازی<select id="speed"><option value=".5">نیم‌برابر</option><option value="1" selected>معمولی</option><option value="2">دو برابر</option><option value="4">چهار برابر</option></select></label><div class="controls"><button id="run">شروع بازی</button><button id="reset" aria-label="شروع دوباره">↻</button></div></aside></div></main>
+<dialog><h2>راهنمای بازی</h2><p>هر دو بازی خودکار اجرا می‌شن. تنظیمات رو انتخاب کن و شروع رو بزن. با کلید فاصله می‌تونی بازی رو متوقف یا ادامه بدی.</p><strong>نبرد تیم‌ها</strong><p>هر تیم با یک نخ شروع می‌کنه و با هر برخورد به دیوار یه نخ می‌گیره. اگه حریف آخرین نخش رو ببره حذف می‌شه. تو حالت اسلحه، هر تیم سه جان داره و با برداشتن اسلحه خودکار شلیک می‌کنه.</p><strong>توپ‌های دوقلو</strong><p>اهرم توپ‌ها رو به دیواره فشار می‌ده. هر توپ که له بشه، دو توپ با رنگ نسل بعدی جاش رو می‌گیرن. ببین چقدر طول می‌کشه به تعداد هدف برسی!</p><form method="dialog"><button>فهمیدم</button></form></dialog>
+<script src="art.js"></script><script src="game.js"></script></html>
