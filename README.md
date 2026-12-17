@@ -2,7 +2,7 @@
 
 [Play now](https://fun.jx3.ir/) · [نبرد تیم‌ها](https://fun.jx3.ir/#teams) · [Двойные шары](https://fun.jx3.ir/#balls)
 
-Set up a team battle or fill a spinning arena with multiplying balls. Both simulations run in the browser, with 17 modes and Persian, English and Russian interfaces.
+Play three browser games in Persian, English or Russian. Try 17 simulation modes or take on the 50-rule password puzzle.
 
 [![FUN game picker with illustrated Team Battle and Ball Splitter cards](docs/menu.png)](https://fun.jx3.ir/)
 
@@ -10,12 +10,15 @@ Set up a team battle or fill a spinning arena with multiplying balls. Both simul
 
 | Game | First round | Modes |
 | --- | --- | --- |
+| [Password Panic](https://fun.jx3.ir/#password) | Invent a fictional password and keep every earlier rule satisfied as the demands pile up. | 50 cumulative rules with live feedback |
 | [Team Battle](https://fun.jx3.ir/#teams) | Give 2–8 teams names and photos. Pick a mode and press Start. The last surviving team wins. | String Battle, Shootout, Bomb Rush, Time Bomb, Laser Sweep, Mayhem |
 | [Ball Splitter](https://fun.jx3.ir/#balls) | Try Planetary Gear with a target of 128. Switch to Endless to see how far your device goes. | Classic, Twin Arms, Triple Rotor, Planetary Gear, Black Hole, Spinning Gravity, Pendulum, Pinball, Portals, Color Rain, Laser Cut |
 
 **Team Battle** starts with one string in String Battle or 10 HP in combat modes. A bullet costs 2 HP, a direct bomb hit costs 5 and splash damage costs 1. A heart restores 2 HP and a shield absorbs one hit.
 
 **Endless** tracks frame times. Sustained slowdown below roughly 20 FPS breaks the ring. There is no fixed ball count. Background load, device speed and the selected mode affect your result. Choose a finite target on devices with limited memory.
+
+[Password Panic](password.js) checks your fictional entry locally. The game clears the text when you leave the puzzle. Never use an actual password.
 
 ## Controls and privacy
 

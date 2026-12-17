@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>FUN | بازی‌های جی‌اکس۳</title>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <header>
     <a href="#" class="logo" aria-label="خانه FUN"
@@ -87,6 +87,28 @@
                 <path d="M20 12H4m7-7-7 7 7 7" /></svg></em
           ></b></article
       ></a>
+      <a class="card gold" href="#password"
+        ><div class="cover" id="lockArt"></div>
+        <article>
+          <div>
+            <h2>رمزِ سخت‌گیر</h2>
+            ۵۰ گیر برای یک رمز!
+          </div>
+          <b
+            >بازی
+            <em
+              ><svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 12H4m7-7-7 7 7 7" /></svg></em
+          ></b></article
+      ></a>
     </section>
   </main>
   <main id="game" hidden>
@@ -138,6 +160,49 @@
       </aside>
     </div>
   </main>
+  <main id="puzzle" hidden>
+    <div class="bar">
+      <a href="#"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3"
+        >
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </svg>
+        <div id="pBack"></div
+      ></a>
+      <h2 id="pTitle"></h2>
+    </div>
+    <div class="pbox">
+      <div class="pmeta">
+        <strong id="score"></strong><small id="size"></small>
+      </div>
+      <progress id="progress" max="50" value="0"></progress>
+      <p id="warning"></p>
+      <textarea
+        dir="ltr"
+        rows="3"
+        id="guess"
+        spellcheck="false"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        data-1p-ignore
+        data-lpignore="true"
+      ></textarea>
+      <div class="pmeta">
+        <div id="stickers"></div>
+        <button id="again"></button>
+      </div>
+      <div class="challenge" aria-live="polite">
+        <strong id="task"></strong>
+        <div id="demand"></div>
+      </div>
+    </div>
+    <div id="history"></div>
+  </main>
   <dialog>
     <h2>راهنمای بازی</h2>
     <p>
@@ -154,10 +219,13 @@
       حالت و تعداد هدف رو انتخاب کن. توی حالت بی‌نهایت وقتی رندر برای چند لحظه
       کند بمونه، حلقه می‌شکنه. برای جلوگیری از هنگ، سقف ایمنی هم داره.
     </p>
+    <strong id="pGuide"></strong>
+    <p id="pHelp"></p>
     <form method="dialog"><button>فهمیدم</button></form>
   </dialog>
   <script src="art.js"></script>
-  <script src="locale.js?v=3"></script>
-  <script src="ui.js?v=3"></script>
-  <script src="game.js?v=3"></script>
+  <script src="locale.js?v=4"></script>
+  <script src="password.js?v=4"></script>
+  <script src="ui.js?v=4"></script>
+  <script src="game.js?v=4"></script>
 </html>

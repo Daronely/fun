@@ -130,7 +130,11 @@ function roster() {
 function route() {
   team = location.hash === '#teams'
   $('game').hidden = !team && location.hash !== '#balls'
-  $('menu').hidden = !$('game').hidden
+  $('puzzle').hidden = location.hash !== '#password'
+  $('menu').hidden = !$('game').hidden || !$('puzzle').hidden
+  field.value = ''
+  unlocked = 1
+  if (!$('puzzle').hidden) puzzleLocale()
   phase = 'ready'
   scrollTo(0, 0)
   if ($('game').hidden) {

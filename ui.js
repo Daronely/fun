@@ -130,6 +130,7 @@ function picker(id) {
     )
 }
 function localize() {
+  puzzleLocale()
   document.documentElement.lang = lang
   document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'
   document.title = 'FUN | ' + tr('title')
@@ -142,7 +143,10 @@ function localize() {
     '<i>✦</i><div>' + first + '<span>' + last + '</span></div><i>✦</i>'
   document.querySelectorAll('.card').forEach((el, i) => {
     el.querySelector('article div').innerHTML =
-      '<h2>' + tr(i ? 'balls' : 'teams') + '</h2>' + tr(i ? 'sub2' : 'sub1')
+      '<h2>' +
+      tr(['teams', 'balls', 'puzzle'][i]) +
+      '</h2>' +
+      tr(['sub1', 'sub2', 'tease'][i])
     el.querySelector('b').firstChild.nodeValue = tr('play')
   })
   find('.bar a').lastChild.nodeValue = tr('back')
