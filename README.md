@@ -20,6 +20,12 @@ Play three browser games in Persian, English or Russian. Try 17 simulation modes
 
 [Password Panic](password.js) checks your fictional entry locally. The game clears the text when you leave the puzzle. Never use an actual password.
 
+## Record a round
+
+Select **Record game**, play, then **Stop recording** and **Save video**. Save before starting another recording of the same game or reloading. Each game keeps only its latest clip in memory.
+
+[The recorder](record.js) captures the square arena and game audio locally. It never requests microphone or desktop access. Turn sound on before playing to include effects. Password Panic renders the fictional text, progress and current rule in the clip. Videos use WebM or MP4 depending on browser support for MediaRecorder and canvas capture.
+
 ## Controls and privacy
 
 - Use the globe to change languages during play. Use the die to pick another mode.

@@ -39,6 +39,7 @@ function beep(f = 430) {
   o.type = 'triangle'
   o.connect(g)
   g.connect(audio.destination)
+  if (window.funAudioTap) g.connect(window.funAudioTap)
   g.gain.setValueAtTime(0.16, audio.currentTime)
   g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.12)
   o.start()

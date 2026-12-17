@@ -110,9 +110,9 @@ const demands = [
   ],
   [
     (_, n) => n.length === 3,
-    'دقیقاً سه تا عدد می‌خوام.',
-    'Exactly three numbers, please.',
-    'Ровно три числа, пожалуйста.',
+    'دقیقاً سه عدد سه‌رقمی جدا با جمع بالای ۱۰۰۰ بنویس. بینشون علامت بذار، مثلاً ۲۰۰+۴۰۰+۵۰۰.',
+    'Use three separate 3-digit numbers totaling over 1,000. Try 200+400+500.',
+    'Три трёхзначных числа с суммой больше 1000. Например, 200+400+500.',
   ],
   [
     (_, n) => new Set(n).size === 3,
@@ -333,10 +333,14 @@ const demands = [
 
 const field = $('guess')
 let unlocked = 1
-function evaluatePuzzle() {
+function normalizedGuess() {
   const s = field.value.replace(/[۰-۹٠-٩]/g, (d) =>
     String(d.charCodeAt(0) & 15),
   )
+  return s
+}
+function evaluatePuzzle(){
+ const s=normalizedGuess()
   const nums = s.match(/\d+/g) || []
   return demands.map(([test]) =>
     test instanceof RegExp ? test.test(s) : !!test(s, nums),
@@ -356,6 +360,11 @@ function refreshPuzzle() {
     bad === -1 ? '🏆 ' + tr('victory') : tr('rule') + ' ' + num(bad + 1)
   $('demand').textContent =
     bad === -1 ? '' : demands[bad][1 + languages.indexOf(lang)]
+  const nums=normalizedGuess().match(/\d+/g)||[]
+  $('numeric').hidden=bad<4||bad>20
+  const labels={fa:['تعداد عددها','جمع'],en:['Numbers','Sum'],ru:['Чисел','Сумма']}[lang]
+  const sum=nums.reduce((a,b)=>a+Number(b),0)
+  $('numeric').textContent=labels[0]+'  '+num(nums.length)+'   ·   '+labels[1]+'  '+(Number.isSafeInteger(sum)?num(sum):'—')
   $('stickers').replaceChildren()
   $('history').replaceChildren()
   for (let i = unlocked - 1; i >= 0; i--) {
@@ -372,7 +381,7 @@ function refreshPuzzle() {
           'end',
         )
         field.focus()
-        refreshPuzzle()
+        field.oninput()
       }
       $('stickers').append(btn)
     }
