@@ -12,8 +12,8 @@ const colors = [
   '#57e6c5',
   '#feacdf',
 ]
-const fa = (n) => n.toLocaleString('fa-IR')
-let teams = ['ایران', 'برزیل', 'ژاپن', 'آرژانتین'].map((name, i) => ({
+let teams = tr('countries').map((name, i) => ({
+  country: i,
   name,
   icon: ['🇮🇷', '🇧🇷', '🇯🇵', '🇦🇷'][i],
 }))
@@ -28,7 +28,7 @@ let team,
   angle,
   phase,
   delay,
-  muted = false,
+  muted = readSetting('mute') === 'yes',
   audio
 function beep(f = 430) {
   if (muted || !audio || audio.currentTime < (beep.next || 0)) return
@@ -54,6 +54,7 @@ function soundIcon() {
 soundIcon()
 $('sound').onclick = () => {
   muted = !muted
+  saveSetting('mute', muted ? 'yes' : 'no')
   soundIcon()
   beep()
 }
@@ -66,9 +67,14 @@ function roster() {
   teams.forEach((t, i) => {
     const div = document.createElement('div')
     div.className = 'row'
-    div.innerHTML =
-      '<label class="photo" title="انتخاب عکس"><input type="file" accept="image/*" hidden></label><input maxlength="18" placeholder="نام تیم" aria-label="نام تیم"><button aria-label="حذف تیم">×</button>'
+    div.innerHTML = `<label class="photo" tabindex="0" role="button" title="${tr('photo')}"><input type="file" accept="image/*" hidden></label><input dir="auto" maxlength="18" placeholder="${tr('name')}" aria-label="${tr('name')}"><button aria-label="${tr('remove')}">×</button>`
     const [file, name] = div.querySelectorAll('input')
+    file.parentElement.onkeydown = (e) => {
+      if (['Enter', ' '].includes(e.key)) {
+        e.preventDefault()
+        file.click()
+      }
+    }
     file.parentElement.append(t.img || t.icon)
     file.onchange = async () => {
       const pic = new Image()
@@ -95,16 +101,19 @@ function roster() {
         t.img = new Image()
         t.img.src = crop.toDataURL()
         await t.img.decode()
-        roster()
-        reset()
+        if (team && !$('game').hidden) {
+          roster()
+          reset()
+        }
       } catch {
-        alert('عکس باز نشد. یک تصویر دیگر انتخاب کن.')
+        alert(tr('badPhoto'))
       } finally {
         URL.revokeObjectURL(pic.src)
       }
     }
     name.value = t.name
     name.oninput = () => {
+      delete t.country
       t.name = name.value
       reset()
     }
@@ -124,13 +133,22 @@ function route() {
   $('menu').hidden = !$('game').hidden
   phase = 'ready'
   scrollTo(0, 0)
-  if ($('game').hidden) return
-  $('title').textContent = team ? 'نبرد تیم‌ها' : 'توپ‌های دوقلو'
+  if ($('game').hidden) {
+    items = []
+    $('options').replaceChildren()
+    return
+  }
+  setupGame()
+  reset()
+}
+function setupGame() {
+  $('title').textContent = tr(team ? 'teams' : 'balls')
+  canvas.setAttribute('aria-label', $('title').textContent)
   options()
   if (team) {
     $('add').onclick = () => {
       teams.push({
-        name: 'تیم ' + fa(teams.length + 1),
+        name: tr('team') + ' ' + num(teams.length + 1),
         icon: ['🐯', '🦊', '🐸', '🐵', '🐼', '🦁', '🐨', '🐲'][teams.length],
       })
       roster()
@@ -145,7 +163,7 @@ function route() {
       reset()
     }
   }
-  reset()
+  if (!team) picker('goal')
 }
 const cos = Math.cos,
   sin = Math.sin,
@@ -162,6 +180,8 @@ function sphere(x, y, g, a) {
 }
 function reset() {
   prepare()
+  party = []
+  fps = 0
   $('run').disabled = false
   acc = time = angle = delay = 0
   phase = 'ready'
@@ -177,7 +197,7 @@ function reset() {
             y: 135 * sin(a),
             r: 24,
             color: colors[i],
-            hp: gun ? 3 : 1,
+            hp: gun ? 10 : 1,
             shots: 0,
             next: 0,
             lines: [{ x: R * cos(a), y: R * sin(a) }],
@@ -185,10 +205,10 @@ function reset() {
         velocity(p, a + 1 + random() * 1.1, 195)
         return p
       })
-    : [sphere(-90, 90, 0, 1)]
+    : [sphere(pressMode === 3 ? -140 : -90, 90, 0, 1)]
   if (team && battleMode === 3)
     carrier = items[Math.floor(random() * items.length)]
-  $('run').textContent = 'شروع بازی'
+  $('run').textContent = tr('start')
   draw()
 }
 function toggle() {
@@ -198,7 +218,7 @@ function toggle() {
   if (phase === 'end') reset()
   slow = 0
   phase = phase === 'play' ? 'pause' : 'play'
-  $('run').textContent = phase === 'pause' ? 'ادامه' : 'توقف'
+  $('run').textContent = phase === 'pause' ? tr('resume') : tr('pause')
 }
 $('run').onclick = toggle
 $('reset').onclick = reset
@@ -206,6 +226,8 @@ onkeydown = (e) => {
   if (
     e.code === 'Space' &&
     !e.repeat &&
+    menuBox.hidden &&
+    !e.target.closest('.photo') &&
     !$('game').hidden &&
     !document.querySelector('dialog').open &&
     !/INPUT|BUTTON|SELECT/.test(e.target.tagName)
@@ -224,8 +246,9 @@ function burst(p) {
 function move(p, dt) {
   p.x += p.vx * dt
   p.y += p.vy * dt
-  let d = len(p.x, p.y)
-  if (d > R - p.r) {
+  const d2 = p.x * p.x + p.y * p.y
+  if (d2 > (R - p.r) ** 2) {
+    const d = Math.sqrt(d2)
     let x = p.x / d,
       y = p.y / d,
       k = 2 * (p.vx * x + p.vy * y)
@@ -311,18 +334,21 @@ const battles = [
     'نبرد نخ‌ها',
     'هر ضربه به دیوار یه نخ می‌سازه. اگه حریف آخرین نخ رو ببره، تیم حذف می‌شه.',
   ],
-  ['اسلحه', 'اسلحه رو بردار و خودکار شلیک کن. هر تیم سه جان داره.'],
+  [
+    'اسلحه',
+    'اسلحه رو بردار و خودکار شلیک کن. پنج تیر یک تیم با سلامت کامل رو حذف می‌کنه.',
+  ],
   [
     'بمباران',
-    'هر تیم بمب برداره به سمت نزدیک‌ترین حریف پرتابش می‌کنه. انفجار به همهٔ رقیب‌های اطراف آسیب می‌زنه.',
+    'هر تیم بمب برداره به سمت نزدیک‌ترین حریف پرتابش می‌کنه. برخورد مستقیم ۵ واحد و موج انفجار فقط ۱ واحد آسیب می‌زنه.',
   ],
   [
     'بمب ساعتی',
-    'با برخورد به رقیب، بمب رد و بدل می‌شه. وقتی شمارش تموم بشه، صاحب بمب یک جان از دست می‌ده.',
+    'با برخورد به رقیب، بمب رد و بدل می‌شه. وقتی شمارش تموم بشه، صاحب بمب ۵ واحد سلامت از دست می‌ده.',
   ],
   [
     'لیزر چرخان',
-    'دو پرتو دور میدان می‌چرخن. هر برخورد یک جان کم می‌کنه. قلب‌ها جان اضافه می‌دن.',
+    'دو پرتو دور میدان می‌چرخن. هر برخورد ۲ واحد سلامت کم می‌کنه. قلب‌ها ۲ واحد اضافه می‌کنن.',
   ],
   ['هرج‌ومرج', 'اسلحه، بمب، قلب و سپر رو بقاپ! سپر جلوی یک ضربه رو می‌گیره.'],
 ]
@@ -332,7 +358,7 @@ const presses = [
   ['سه‌پره', 'سه پره با فاصله‌های مساوی میدان رو جارو می‌کنن.'],
   [
     'چرخ‌دنده',
-    'چرخ‌دنده دور میدان می‌چرخه و هر توپی رو که به دندانه‌هاش برسه دو تا می‌کنه.',
+    'چرخ‌دنده روی دنده‌های مهرهٔ مرکزی می‌چرخه و هر توپی رو که به دندانه‌هاش برسه دو تا می‌کنه.',
   ],
   ['سیاه‌چاله', 'مرکز میدان توپ‌ها رو می‌بلعه و دوتا توپ از لبه برمی‌گردونه.'],
   [
@@ -373,32 +399,38 @@ let battleMode = 0,
   shards,
   spin,
   spawnAt
-const maximum = 24000
 function options() {
-  const modes = team ? battles : presses
+  const names = currentModes()
   $('options').innerHTML =
-    '<label>حالت بازی<select id="mode">' +
-    modes.map((m) => '<option>' + m[0] + '</option>').join('') +
-    '</select></label><p id="hint"></p>' +
+    `<div class="modeRow"><label>${tr('mode')}<select id="mode">${names.map((m) => '<option>' + m[0] + '</option>').join('')}</select></label><button id="shuffle" aria-label="${tr('random')}" title="${tr('random')}"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="7" cy="7" r="1.8"/><circle cx="17" cy="7" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg></button></div><p id="hint"></p>` +
     (team
-      ? '<small>برای تغییر عکس روی آیکن تیم بزن.</small><div id="list"></div><button id="add">+ تیم جدید</button>'
-      : '<label>تعداد هدف<select id="goal">' +
-        [16, 64, 128, 256, 512, 1024, Infinity]
-          .map(
-            (n) =>
-              '<option value="' +
-              n +
-              '">' +
-              (isFinite(n) ? fa(n) + ' توپ' : '∞ بی‌نهایت') +
-              '</option>',
-          )
-          .join('') +
-        '</select></label>')
-  $('mode').selectedIndex = team ? battleMode : pressMode
-  $('mode').onchange = () => {
-    if (team) battleMode = $('mode').selectedIndex
-    else pressMode = $('mode').selectedIndex
+      ? `<small>${tr('edit')}</small><div id="list"></div><button id="add">+ ${tr('add')}</button>`
+      : `<label>${tr('goal')}<select id="goal">${[16, 64, 128, 256, 512, 1024, 4096, 16384, 32768, 65536, Infinity].map((n) => '<option value="' + n + '">' + (isFinite(n) ? countText(n) : '∞ ' + tr('infinity')) + '</option>').join('')}</select></label><div class="score"><div id="best"></div><div id="meter" dir="ltr"></div></div>`)
+  const mode = $('mode')
+  mode.selectedIndex = team ? battleMode : pressMode
+  mode.onchange = () => {
+    if (team) battleMode = mode.selectedIndex
+    else pressMode = mode.selectedIndex
     reset()
+  }
+  $('shuffle').onclick = () => {
+    mode.selectedIndex =
+      (mode.selectedIndex + 1 + Math.floor(random() * (names.length - 1))) %
+      names.length
+    mode.dispatchEvent(new Event('change'))
+  }
+  picker('mode')
+}
+function updateHint() {
+  $('hint').textContent = currentModes()[team ? battleMode : pressMode][1]
+  if (!team) {
+    $('meter').parentElement.hidden = goal !== Infinity
+    $('best').hidden = goal !== Infinity
+    $('best').textContent =
+      '🏆 ' +
+      tr('best') +
+      ' · ' +
+      countText(+readSetting('best' + pressMode, 0))
   }
 }
 function prepare() {
@@ -413,11 +445,7 @@ function prepare() {
   spawnAt = 0.85
   slow = shatter = 0
   shards = []
-  $('hint').textContent =
-    (team ? battles[battleMode] : presses[pressMode])[1] +
-    (!team && goal === Infinity
-      ? ' با افت مداوم سرعت رندر یا رسیدن به سقف ایمنی، حلقه می‌شکنه.'
-      : '')
+  updateHint()
 }
 const drops = [
   [],
@@ -438,9 +466,9 @@ function drop() {
     type: cycle[dropIndex++ % cycle.length],
   }
 }
-function damage(p) {
+function damage(p, amount = 2) {
   if (p.shield) p.shield = false
-  else p.hp--
+  else p.hp -= amount
   burst(p)
   beep(95)
 }
@@ -452,7 +480,7 @@ function explode(b, r) {
 function attacks(dt) {
   if (battleMode === 3) {
     if (time >= fuse) {
-      damage(carrier)
+      damage(carrier, 5)
       explode(carrier, 70)
       fuse = time + 3.5
       const rest = items.filter((q) => q !== carrier)
@@ -489,14 +517,14 @@ function attacks(dt) {
           bombs.push({ x: p.x, y: p.y, owner: p, q, until: time + 0.8 })
           break
         case 'heart':
-          p.hp++
+          p.hp += 2
           burst({ ...p, color: pink })
           break
         case 'shield':
           p.shield = true
           break
         default:
-          p.shots = battleMode === 5 ? 3 : 6
+          p.shots = battleMode === 5 ? 3 : 4
       }
       pickup = null
       delay = time + [0, 2.6, 0.85, 0, 2, 1][battleMode]
@@ -535,9 +563,12 @@ function attacks(dt) {
     b.x += dt * 485 * cos(a)
     b.y += dt * 485 * sin(a)
     if (time < b.until && len(b.x - b.q.x, b.y - b.q.y) > 26) return true
-    explode(b, 112)
-    for (let p of items)
-      if (p !== b.owner && len(b.x - p.x, b.y - p.y) < 136) damage(p)
+    explode(b, 78)
+    for (const p of items) {
+      const distance = len(b.x - p.x, b.y - p.y)
+      if (p !== b.owner && distance <= 78)
+        damage(p, p === b.q && distance <= 26 ? 5 : 1)
+    }
     return false
   })
 }
@@ -592,12 +623,12 @@ function arms() {
 }
 function crush(dt) {
   const m = pressMode,
-    limit = Math.min(goal, maximum)
+    limit = goal
   spin = m === 6 && Math.floor(time / 2.35) % 2 ? -1 : 1
   angle += dt * spin * (m === 10 ? 1.2 : 1.9)
   const blades = arms(),
-    gx = 164 * cos(angle),
-    gy = 164 * sin(angle)
+    gx = 160 * cos(angle),
+    gy = 160 * sin(angle)
   const next = []
   if (m === 9 && time >= spawnAt && items.length < limit) {
     items.push(sphere(random() * 150 - 75, -185, 0, 1.57))
@@ -619,12 +650,29 @@ function crush(dt) {
         velocity(p, Math.atan2(p.vy, p.vx), 270)
     }
     move(p, dt)
-    const d = len(p.x, p.y)
-    let split =
-      (m === 4 && d < 34 + p.r) ||
-      (m === 3 &&
-        len(p.x - gx, p.y - gy) <
-          62 + p.r + 7 * cos(12 * (Math.atan2(p.y - gy, p.x - gx) + time * 3)))
+    const d = m === 4 ? len(p.x, p.y) : 0
+    let split = m === 4 && d < 34 + p.r
+    if (m === 3) {
+      const theta = Math.atan2(p.y, p.x)
+      const stop = 101 + p.r + 6 * cos(20 * theta)
+      if (p.x * p.x + p.y * p.y < stop * stop) {
+        const nx = cos(theta),
+          ny = sin(theta),
+          vn = nx * p.vx + ny * p.vy
+        p.x = stop * nx
+        p.y = stop * ny
+        if (vn < 0) {
+          p.vx -= 2 * vn * nx
+          p.vy -= 2 * vn * ny
+        }
+      }
+      const dx = p.x - gx,
+        dy = p.y - gy
+      if (dx * dx + dy * dy < (69 + p.r) ** 2)
+        split =
+          len(dx, dy) <
+          60 + p.r + 7 * cos(12 * (Math.atan2(dy, dx) - gearRotation()))
+    }
     if (m === 7)
       for (let b of bumpers) {
         const dx = p.x - b.x,
@@ -703,29 +751,62 @@ function crush(dt) {
       p.dead = true
     }
   }
-  if (next.length) items = items.filter((p) => !p.dead).concat(next)
+  if (next.length) {
+    let j = 0
+    for (let i = 0; i < items.length; i++)
+      if (!items[i].dead) items[j++] = items[i]
+    items.length = j
+    for (const child of next) items.push(child)
+  }
   if (items.length >= goal) finish()
-  else if (items.length >= maximum) fracture()
+}
+// A 12-tooth planet rolls around a fixed 20-tooth gear.
+function gearRotation() {
+  return (angle * 32) / 12 + Math.PI / 12
+}
+function cog(radius, teeth, fill) {
+  c.beginPath()
+  for (let i = 0; i < teeth; i++)
+    for (const [offset, dr] of [
+      [-0.34, -7],
+      [-0.18, 7],
+      [0.18, 7],
+      [0.34, -7],
+    ]) {
+      const a = ((i + offset) * tau) / teeth
+      c.lineTo((radius + dr) * cos(a), (radius + dr) * sin(a))
+    }
+  c.closePath()
+  c.fillStyle = fill
+  c.fill()
+  c.strokeStyle = ink
+  c.lineWidth = 3
+  c.stroke()
+}
+function nut(r) {
+  c.beginPath()
+  for (let i = 0; i < 6; i++)
+    c.lineTo(r * cos((tau * i) / 6), r * sin((tau * i) / 6))
+  c.closePath()
+  c.fillStyle = 'white'
+  c.fill()
+  c.strokeStyle = ink
+  c.lineWidth = 4
+  c.stroke()
+  circle(0, 0, r * 0.48, ink)
 }
 function machines() {
   if (pressMode === 3) {
+    cog(100, 20, '#a79bff')
+    circle(0, 0, 77, ink)
+    for (let i = 0; i < 6; i++)
+      circle(60 * cos((i * tau) / 6), 60 * sin((i * tau) / 6), 6, '#a79bff')
+    nut(43)
     c.save()
-    c.translate(164 * cos(angle), 164 * sin(angle))
-    c.rotate(-time * 3)
-    c.beginPath()
-    for (let i = 0; i < 48; i++) {
-      let r = i % 4 < 2 ? 70 : 55,
-        a = (i * tau) / 48
-      c.lineTo(r * cos(a), r * sin(a))
-    }
-    c.closePath()
-    c.fillStyle = yellow
-    c.fill()
-    c.strokeStyle = ink
-    c.lineWidth = 4
-    c.stroke()
-    circle(0, 0, 37, 'white', 4)
-    circle(0, 0, 22, ink)
+    c.translate(160 * cos(angle), 160 * sin(angle))
+    c.rotate(gearRotation())
+    cog(60, 12, yellow)
+    nut(33)
     c.restore()
   }
   if (pressMode === 4) {
@@ -818,9 +899,29 @@ function monitor(ms) {
   if (slow >= 1200) fracture()
 }
 
+let party = [],
+  fps = 0
 function finish() {
+  if (
+    (!team || items.length) &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
+    party = Array.from({ length: 90 }, (_, i) => ({
+      x: random() * 540 - 270,
+      y: -275 - random() * 260,
+      vy: 250 + random() * 260,
+      color: colors[i % 8],
+      rotation: random() * tau,
+    }))
+  }
+
+  if (!team && goal === Infinity) {
+    const key = 'best' + pressMode
+    if (items.length > +readSetting(key, 0)) saveSetting(key, items.length)
+    updateHint()
+  }
   phase = 'end'
-  $('run').textContent = 'دوباره بازی کن'
+  $('run').textContent = tr('replay')
   beep(980)
 }
 
@@ -883,8 +984,10 @@ function draw() {
   if (team) effects()
   for (let b of bullets) circle(b.x, b.y, 5, yellow)
   for (let p of particles) circle(p.x, p.y, p.life * 12, p.color)
+  const dense = !shatter && !team && items.length > 3000
+  if (dense) paintCrowd()
   const stride = shatter ? Math.ceil(items.length / 650) : 1
-  for (let i = 0; i < items.length; i += stride) {
+  for (let i = 0; !dense && i < items.length; i += stride) {
     let p = items[i]
     if (shatter) {
       circle(
@@ -910,12 +1013,19 @@ function draw() {
       } else label(p.icon, p.x, p.y + 2, 29)
       let y = p.y > 190 ? p.y - 35 : p.y + 36,
         x = Math.max(-197, Math.min(197, p.x))
-      let txt = (p.name || p.icon) + ' · ' + fa(p.hp)
+      let txt = (p.name || p.icon) + ' · ' + num(p.hp)
       c.font = '900 15px v'
       let w = Math.min(164, c.measureText(txt).width + 12)
       c.fillStyle = ink
       c.fillRect(x - w / 2, y - 11, w, 22)
       label(txt, x, y, 15, 'white')
+      if (gun) {
+        const width = Math.min(w - 6, 64)
+        c.fillStyle = '#625d70'
+        c.fillRect(x - width / 2, y + 9, width, 4)
+        c.fillStyle = p.hp <= 3 ? pink : p.hp <= 5 ? yellow : lime
+        c.fillRect(x - width / 2, y + 9, width * Math.min(1, p.hp / 10), 4)
+      }
       if (p.shield) {
         c.strokeStyle = blue
         c.lineWidth = 4
@@ -925,33 +1035,58 @@ function draw() {
       }
       if (p === carrier) {
         circle(p.x + 20, p.y - 16, 16, pink, 2)
-        label(fa(Math.ceil(fuse - time)), p.x + 20, p.y - 16, 19)
+        label(num(Math.ceil(fuse - time)), p.x + 20, p.y - 16, 19)
       }
       if (p.shots) weapon(p.x + 19, p.y + 9)
     } else circle(p.x - p.r * 0.3, p.y - p.r * 0.38, p.r * 0.19, '#ffffffbc')
   }
   if (!team && !shatter) machines()
   let info = team
-    ? fa(items.length) + ' تیم در میدان'
-    : fa(items.length) +
-      (goal === Infinity ? ' توپ ∞' : ' از ' + fa(goal) + ' توپ')
+    ? lang === 'fa'
+      ? num(items.length) + ' ' + tr('active')
+      : tr('active') + ' · ' + num(items.length)
+    : goal === Infinity
+      ? countText(items.length) + ' ∞'
+      : num(items.length) + ' / ' + countText(goal)
   if (phase === 'end') {
     info = team
       ? items.length
-        ? 'برنده‌ ' + (items[0].name || items[0].icon)
-        : 'مساوی!'
-      : shatter
-        ? 'حلقه شکست! ' + fa(items.length) + ' توپ'
-        : 'به ' + fa(goal) + ' توپ رسیدی!'
+        ? tr('won') + ' · ' + (items[0].name || items[0].icon)
+        : tr('tied')
+      : tr(shatter ? 'over' : 'reached') + ' ' + countText(items.length)
     c.fillStyle = '#191823bb'
     c.fillRect(-275, -275, 550, 550)
-    label(info, 0, 0, 30, lime, 440)
+    for (let bit of party) {
+      c.save()
+      c.translate(bit.x, bit.y)
+      c.rotate(bit.rotation)
+      c.fillStyle = bit.color
+      c.fillRect(-4, -7, 8, 14)
+      c.restore()
+    }
+    if (!team || items.length) label('🏆', 0, -56, 50)
+    label(info, 0, 9, 30, lime, 440)
   }
-  $('status').textContent = info + ' · ' + fa(Math.floor(time)) + ' ثانیه'
+  const message = info + ' · ' + num(Math.floor(time)) + ' ' + tr('seconds')
+  if ($('status').textContent !== message) $('status').textContent = message
+  if (!team && goal === Infinity) {
+    const meter = $('meter')
+    meter.textContent = (fps ? num(Math.round(fps)) : '—') + ' FPS'
+    meter.classList.toggle('hot', slow > 100)
+  }
 }
 let last = 0,
   acc = 0
 function frame(t) {
+  if (phase === 'end' && party.length) {
+    const dt = Math.min(0.05, (t - last) / 1000)
+    for (const bit of party) {
+      bit.y += bit.vy * dt
+      bit.rotation += dt * 5
+    }
+    party = party.filter((bit) => bit.y < 290)
+    draw()
+  }
   if (phase === 'break') {
     shatter += Math.min(0.06, (t - last) / 1000)
     if (shatter > 1.15) {
@@ -961,26 +1096,61 @@ function frame(t) {
     draw()
   }
   if (phase === 'play') {
+    if (last && t > last)
+      fps = fps ? fps * 0.92 + (0.08 * 1000) / (t - last) : 1000 / (t - last)
     monitor(t - last)
     acc += Math.min(0.06, (t - last) / 1000) * Number($('speed').value)
-    while (acc >= 1 / 120 && phase === 'play') {
-      acc -= 1 / 120
-      time += 1 / 120
+    const step = !team && items.length > 4000 ? 1 / 60 : 1 / 120
+    const started = performance.now()
+    while (acc >= step && phase === 'play') {
+      acc -= step
+      time += step
       blasts = blasts.filter((b) => b.until > time)
       for (let p of particles) {
-        p.x += p.vx / 120
-        p.y += p.vy / 120
-        p.life -= 1 / 120
+        p.x += p.vx * step
+        p.y += p.vy * step
+        p.life -= step
       }
       particles = particles.filter((p) => p.life > 0)
       if (team) battle(1 / 120)
-      else crush(1 / 120)
+      else crush(step)
+      if (!team && performance.now() - started > 18) {
+        acc = 0
+        break
+      }
     }
     draw()
   }
   last = t
   requestAnimationFrame(frame)
 }
+// Draw every small ball into one reusable pixel buffer instead of issuing
+// tens of thousands of canvas paths. Canvas handles the final scaling.
+const crowd = document.createElement('canvas')
+crowd.width = crowd.height = 550
+const raster = crowd.getContext('2d'),
+  image = raster.createImageData(550, 550)
+const pixels = new Uint32Array(image.data.buffer)
+const palette = colors.map((color) => {
+  raster.fillStyle = color
+  raster.fillRect(0, 0, 1, 1)
+  return new Uint32Array(raster.getImageData(0, 0, 1, 1).data.buffer)[0]
+})
+function paintCrowd() {
+  pixels.fill(0)
+  const radius = items.length > 36000 ? 1 : items.length > 12000 ? 2 : 3
+  for (let p of items) {
+    const at = (275 + Math.round(p.y)) * 550 + 275 + Math.round(p.x)
+    const color = palette[p.g % 8]
+    for (let y = -radius; y <= radius; y++) {
+      const half = radius - (Math.abs(y) === radius ? 1 : 0)
+      for (let x = -half; x <= half; x++) pixels[at + y * 550 + x] = color
+    }
+  }
+  raster.putImageData(image, 0, 0)
+  c.drawImage(crowd, -275, -275)
+}
+
 onhashchange = route
 route()
 requestAnimationFrame(frame)
