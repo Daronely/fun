@@ -201,6 +201,7 @@ function startFinale() {
   finale = true
   const best = Math.max(...items.map((p) => p.points))
   for (const p of items) {
+    p.bombHits = 0
     p.hp = 10
     p.shield = best > 0 && p.points === best
     p.safe = 0
@@ -277,6 +278,7 @@ function reset() {
             color: colors[i],
             hp: gun ? 10 : 1,
             points: 0,
+            bombHits: 0,
             shots: 0,
             next: 0,
             lines: [{ x: R * cos(a), y: R * sin(a) }],
@@ -412,6 +414,8 @@ function battle(dt) {
     }
     attacks(dt)
   }
+  // Only the elimination final may remove a team.
+  if (mayhem() && !finale) return
   items = items.filter((p) => {
     if (p.hp <= 0) burst(p)
     return p.hp > 0
@@ -441,7 +445,7 @@ const battles = [
   ],
   [
     'هرج‌ومرج',
-    '۴۰ ثانیه برای امتیاز گرفتن! هر حذف یک ستاره داره و حریف برمی‌گرده. از ثانیهٔ ۲۰ آیتم‌ها سریع‌تر می‌رسن. پیشتازها فینال حذفی رو با سپر شروع می‌کنن.',
+    '۴۰ ثانیه برای امتیاز گرفتن! هر حذف یک ستاره داره و حریف برمی‌گرده. از ثانیهٔ ۲۰ آیتم‌ها سریع‌تر می‌رسن. پیشتازها فینال رو با سپر شروع می‌کنن. اولین بمب مستقیم هر جان کشنده نیست.',
   ],
 ]
 const presses = [
@@ -564,13 +568,21 @@ function drop() {
 function damage(p, amount = 2, owner = null) {
   if (mayhem()) {
     if (p.safe > time || p.hp <= 0) return
+    // A first direct bomb cannot finish a wounded player. Splash is never lethal.
+    if (!p.shield && (amount === 5 || amount === 1)) {
+      const direct = amount === 5
+      if (direct) p.bombHits++
+      if (!direct || p.bombHits === 1) amount = Math.min(amount, p.hp - 1)
+      if (direct) p.safe = time + 0.85
+    }
     p.hitUntil = time + 0.65
-    p.hitText = p.shield ? '🛡️' : '−' + num(amount)
+    p.hitText = p.shield || !amount ? '🛡️' : '−' + num(amount)
   }
   if (p.shield) p.shield = false
   else p.hp -= amount
   if (mayhem() && !finale && p.hp <= 0) {
     owner.points++
+    p.bombHits = 0
     p.hp = 10
     p.safe = time + 1.8
     p.shots = 0
@@ -708,7 +720,12 @@ function effects() {
     label('💣', b.x, b.y, 24)
   }
   for (let b of blasts)
-    circle(b.x, b.y, b.r * (1 - (b.until - time) / 0.4), '#ffa32d88')
+    circle(
+      b.x,
+      b.y,
+      b.r * Math.max(0, Math.min(1, 1 - (b.until - time) / 0.4)),
+      '#ffa32d88',
+    )
 }
 function laser(a, b) {
   line(a, b, '#fc30797a', 16)
@@ -1036,6 +1053,7 @@ function finish() {
 }
 
 function circle(x, y, r, color, w = 0) {
+  if (!(r > 0)) return
   c.beginPath()
   c.arc(x, y, r, 0, tau)
   c.fillStyle = color

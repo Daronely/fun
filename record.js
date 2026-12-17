@@ -1,6 +1,11 @@
 // Only the game canvas and a dedicated Web Audio output enter the recording.
 ;(() => {
   const labels = {
+    backup: [
+      'نسخهٔ اصلی MP4 با صدای Opus آماده است.',
+      'Original MP4 with Opus audio available.',
+      'Доступен исходный MP4 со звуком Opus.',
+    ],
     preview: ['پخش', 'Preview', 'Смотреть'],
     close: ['بستن', 'Close', 'Закрыть'],
     start: ['ضبط بازی', 'Record game', 'Записать игру'],
@@ -131,6 +136,7 @@
       : current?.stopping
         ? t('wait')
         : [
+            !current && clip?.backup ? t('backup') : '',
             muted ? t('silent') : '',
             location.hash === '#password' ? t('warning') : '',
           ]
@@ -221,7 +227,13 @@
     window.funAudioTap = null
     if (session.surface === canvas && canvas.width !== 0) {
       canvas.width = canvas.height = 1080
-      if (!$('game').hidden) draw()
+      // A rendering error must never prevent the recording from being saved.
+      if (!$('game').hidden)
+        try {
+          draw()
+        } catch (e) {
+          console.error(e)
+        }
     }
   }
   function release() {
@@ -232,32 +244,58 @@
     if (!current || current.stopping) return
     current.stopping = true
     clearInterval(current.timer)
-    if (current.recorder.state !== 'inactive') current.recorder.stop()
+    const session = current
+    session.watch = setTimeout(() => complete(session), 5000)
+    try {
+      if (session.recorder.state !== 'inactive') session.recorder.stop()
+    } catch (e) {
+      console.error(e)
+      complete(session)
+    }
     render()
   }
   async function complete(session) {
+    if (session !== current || session.completing) return
+    session.completing = true
     session.stopping = true
-    detach(session)
-    render()
+    clearTimeout(session.watch)
+    let timeout
     try {
+      detach(session)
+      render()
       const { key, chunks } = session
       if (session.error || !chunks.length) throw Error('No media')
       const source = new Blob(chunks, {
         type: chunks[0].type || session.recorder.mimeType,
       })
       session.chunks = []
-      let blob
-      try {
-        const { finalize } = await import('./export.js?v=6')
-        blob = await finalize(source)
-      } catch (e) {
-        // Native Safari may have MP4 recording but no WebCodecs.
-        if (!session.native) throw e
-        blob = source
+      let blob = source,
+        backup = false
+      if (!session.native) {
+        try {
+          const exportVideo = async () => {
+            const { finalize } = await import('./export.js?v=6')
+            return finalize(source)
+          }
+          blob = await Promise.race([
+            exportVideo(),
+            new Promise((_, reject) => {
+              timeout = setTimeout(
+                () => reject(Error('MP4 processing timed out')),
+                30000,
+              )
+            }),
+          ])
+        } catch (e) {
+          if (!source.type.startsWith('video/mp4')) throw e
+          console.warn(e)
+          backup = true
+        }
       }
       const prior = clips.get(key)
       if (prior) URL.revokeObjectURL(prior.url)
       clips.set(key, {
+        backup,
         url: URL.createObjectURL(blob),
         name: 'FUN-' + key.slice(1) + '-' + Date.now() + '.mp4',
       })
@@ -265,6 +303,7 @@
       console.error(e)
       failed = true
     } finally {
+      clearTimeout(timeout)
       release()
     }
   }

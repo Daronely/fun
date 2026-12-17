@@ -130,7 +130,7 @@ const modeText = {
     ],
     [
       'Mayhem',
-      'Score a star per knockout for 40 seconds. Teams respawn and drops accelerate after 20 seconds. Leaders start the elimination final with a shield.',
+      'Score a star per knockout for 40 seconds. Teams respawn and drops accelerate after 20 seconds. Leaders start the elimination final with a shield. The first direct bomb per life cannot knock you out.',
     ],
     [
       'Classic',
@@ -185,7 +185,7 @@ const modeText = {
     ],
     [
       'Хаос',
-      'За 40 секунд набирайте звёзды за нокауты. Команды возрождаются. Через 20 секунд бонусы появляются чаще. Лидеры начинают финал на выбывание со щитом.',
+      'За 40 секунд набирайте звёзды за нокауты. Команды возрождаются. Через 20 секунд бонусы появляются чаще. Лидеры начинают финал на выбывание со щитом. Первая бомба за жизнь не выбивает команду.',
     ],
     [
       'Классика',
