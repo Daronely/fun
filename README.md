@@ -22,9 +22,16 @@ Play three browser games in Persian, English or Russian. Try 17 simulation modes
 
 ## Record a round
 
-Select **Record game**, play, then **Stop recording** and **Save video**. Save before starting another recording of the same game or reloading. Each game keeps only its latest clip in memory.
+Pick **9:16** for Reels and Shorts or **1:1** for a square clip. Use **720p** for lighter capture or **1080p** for more detail. Select **Record game**, play, then **Stop recording**. Wait for processing, preview the result and select **Save MP4**. Save before starting another recording of the same game or reloading. Each game keeps only its latest clip in memory.
 
-[The recorder](record.js) captures the square arena and game audio locally. It never requests microphone or desktop access. Turn sound on before playing to include effects. Password Panic renders the fictional text, progress and current rule in the clip. Videos use WebM or MP4 depending on browser support for MediaRecorder and canvas capture.
+[The recorder](record.js) captures the square arena and game audio locally. It never requests microphone or desktop access. Turn sound on before playing to include effects. Password Panic renders the fictional text, progress and current rule in the clip. Downloads are MP4 with H.264 video and AAC audio. The browser must support canvas capture and compatible encoding. Recording targets 30 fps. Heavy simulations and limited hardware can reduce the actual rate. Keep the tab active through export.
+
+The [export module](tools/export.js) uses Mediabunny and its AAC encoder (1.66.8). It runs locally after recording and copies compatible H.264 video without encoding it twice. See [licenses and FFmpeg build instructions](MEDIA-LICENSES.txt) and [upstream source](https://github.com/Vanilagy/mediabunny/tree/v1.66.8). To rebuild the included export.js in a clean checkout, run the following commands.
+
+```sh
+npm install --no-save --no-package-lock mediabunny@1.66.8 @mediabunny/aac-encoder@1.66.8 esbuild@0.28.2
+npx esbuild tools/export.js --bundle --minify --format=esm --outfile=export.js
+```
 
 ## Controls and privacy
 

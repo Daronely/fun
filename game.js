@@ -234,7 +234,7 @@ onkeydown = (e) => {
     menuBox.hidden &&
     !e.target.closest('.photo') &&
     !$('game').hidden &&
-    !document.querySelector('dialog').open &&
+    !document.querySelector('dialog[open]') &&
     !/INPUT|BUTTON|SELECT/.test(e.target.tagName)
   ) {
     e.preventDefault()
@@ -968,7 +968,8 @@ function weapon(x, y) {
   c.restore()
 }
 function draw() {
-  c.setTransform(2, 0, 0, 2, 550, 550)
+  const scale = canvas.width / 550
+  c.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2)
   c.fillStyle = team ? '#ff92b4' : '#a79bff'
   c.fillRect(-275, -275, 550, 550)
   if (phase === 'break' || shatter > 0) brokenRing()
@@ -1073,6 +1074,13 @@ function draw() {
     label(info, 0, 9, 30, lime, 440)
   }
   const message = info + ' · ' + num(Math.floor(time)) + ' ' + tr('seconds')
+  if (canvas.height > canvas.width)
+    window.drawPortrait?.(
+      c,
+      $('title').textContent,
+      currentModes()[team ? battleMode : pressMode][0],
+      message,
+    )
   if ($('status').textContent !== message) $('status').textContent = message
   if (!team && goal === Infinity) {
     const meter = $('meter')
