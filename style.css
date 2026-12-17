@@ -1030,3 +1030,6 @@ progress::-moz-progress-bar {
   width: 7px;
   height: 13px;
 }
+.speed[hidden] {
+  display: none;
+}

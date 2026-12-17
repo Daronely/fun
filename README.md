@@ -16,6 +16,8 @@ Play three browser games in Persian, English or Russian. Try 17 simulation modes
 
 **Team Battle** starts with one string in String Battle or 10 HP in combat modes. A bullet costs 2 HP, a direct bomb hit costs 5 and splash damage costs 1. A heart restores 2 HP and a shield absorbs one hit.
 
+**Mayhem** runs at normal speed for a 40-second scoring round. Knockouts award stars and teams respawn with 1.8 seconds of protection. Drops accelerate at 20 seconds. The elimination final resets health, awards shields to the leaders with at least one star, and disables respawns.
+
 **Endless** tracks frame times. Sustained slowdown below roughly 20 FPS breaks the ring. There is no fixed ball count. Background load, device speed and the selected mode affect your result. Choose a finite target on devices with limited memory.
 
 [Password Panic](password.js) checks your fictional entry locally. The game clears the text when you leave the puzzle. Never use an actual password.

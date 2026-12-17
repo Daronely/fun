@@ -183,7 +183,80 @@ function sphere(x, y, g, a) {
   velocity(p, a, 130 + random() * 60)
   return p
 }
+const mayhemDuration = 40
+let finale = false,
+  lastCountdown = 4
+function mayhem() {
+  return team && battleMode === 5
+}
+function mayhemStage() {
+  const titles = {
+    fa: ['نبرد امتیازی', 'هجوم آیتم‌ها', 'فینال حذفی'],
+    en: ['Knockout rush', 'Item frenzy', 'Last team standing'],
+    ru: ['Бой за очки', 'Ливень бонусов', 'Финал на выбывание'],
+  }
+  return titles[lang][finale ? 2 : time >= 20 ? 1 : 0]
+}
+function startFinale() {
+  finale = true
+  const best = Math.max(...items.map((p) => p.points))
+  for (const p of items) {
+    p.hp = 10
+    p.shield = best > 0 && p.points === best
+    p.safe = 0
+    p.shots = 0
+    burst(p)
+  }
+  bullets = []
+  bombs = []
+  pickup = drop()
+  delay = time
+  beep(1100)
+}
+function mayhemOverlay() {
+  const remaining = Math.ceil(mayhemDuration - time)
+  const color = finale ? pink : time >= 20 ? yellow : lime
+  c.save()
+  c.beginPath()
+  c.arc(
+    0,
+    0,
+    R + 4,
+    -Math.PI / 2,
+    -Math.PI / 2 + tau * (finale ? 1 : Math.max(0, 1 - time / mayhemDuration)),
+  )
+  c.lineWidth = 6
+  c.strokeStyle = color
+  c.stroke()
+  c.restore()
+  if (!finale || time < 42) {
+    const caption = mayhemStage() + (finale ? '' : ' · ' + num(remaining))
+    c.fillStyle = ink
+    c.fillRect(-106, -269, 212, 30)
+    label(caption, 0, -253, 16, color, 200)
+  }
+  for (const p of items) {
+    if (p.safe > time) {
+      c.beginPath()
+      c.arc(p.x, p.y, 32 + 2 * sin(time * 13), 0, tau)
+      c.strokeStyle = lime
+      c.lineWidth = 3
+      c.stroke()
+    }
+    if (p.hitUntil > time)
+      label(
+        p.hitText,
+        p.x,
+        Math.max(-225, p.y - 44 - 22 * (1 - (p.hitUntil - time) / 0.65)),
+        19,
+        yellow,
+      )
+  }
+}
 function reset() {
+  finale = false
+  lastCountdown = 4
+  document.querySelector('.speed').hidden = mayhem()
   prepare()
   party = []
   fps = 0
@@ -203,6 +276,7 @@ function reset() {
             r: 24,
             color: colors[i],
             hp: gun ? 10 : 1,
+            points: 0,
             shots: 0,
             next: 0,
             lines: [{ x: R * cos(a), y: R * sin(a) }],
@@ -327,7 +401,17 @@ function battle(dt) {
       })
       p.hp = p.lines.length
     }
-  } else attacks(dt)
+  } else {
+    if (mayhem() && !finale) {
+      const left = Math.ceil(mayhemDuration - time)
+      if (left <= 0) startFinale()
+      else if (left < lastCountdown) {
+        lastCountdown = left
+        beep(780 - left * 100)
+      }
+    }
+    attacks(dt)
+  }
   items = items.filter((p) => {
     if (p.hp <= 0) burst(p)
     return p.hp > 0
@@ -355,7 +439,10 @@ const battles = [
     'لیزر چرخان',
     'دو پرتو دور میدان می‌چرخن. هر برخورد ۲ واحد سلامت کم می‌کنه. قلب‌ها ۲ واحد اضافه می‌کنن.',
   ],
-  ['هرج‌ومرج', 'اسلحه، بمب، قلب و سپر رو بقاپ! سپر جلوی یک ضربه رو می‌گیره.'],
+  [
+    'هرج‌ومرج',
+    '۴۰ ثانیه برای امتیاز گرفتن! هر حذف یک ستاره داره و حریف برمی‌گرده. از ثانیهٔ ۲۰ آیتم‌ها سریع‌تر می‌رسن. پیشتازها فینال حذفی رو با سپر شروع می‌کنن.',
+  ],
 ]
 const presses = [
   ['کلاسیک', 'اهرم توپ رو به دیواره فشار می‌ده و دو توپ از نسل بعدی می‌سازه.'],
@@ -461,7 +548,10 @@ const drops = [
   ['gun', 'bomb', 'heart', 'shield', 'bomb', 'gun'],
 ]
 function drop() {
-  const cycle = drops[battleMode]
+  const cycle =
+    mayhem() && finale
+      ? ['gun', 'bomb', 'gun', 'bomb', 'shield']
+      : drops[battleMode]
   if (!cycle.length) return null
   const a = random() * tau,
     d = dropIndex ? random() * 190 : 0
@@ -471,9 +561,24 @@ function drop() {
     type: cycle[dropIndex++ % cycle.length],
   }
 }
-function damage(p, amount = 2) {
+function damage(p, amount = 2, owner = null) {
+  if (mayhem()) {
+    if (p.safe > time || p.hp <= 0) return
+    p.hitUntil = time + 0.65
+    p.hitText = p.shield ? '🛡️' : '−' + num(amount)
+  }
   if (p.shield) p.shield = false
   else p.hp -= amount
+  if (mayhem() && !finale && p.hp <= 0) {
+    owner.points++
+    p.hp = 10
+    p.safe = time + 1.8
+    p.shots = 0
+    p.hitText = '↻'
+    explode(p, 55)
+    owner.hitText = '★ +1'
+    owner.hitUntil = time + 0.65
+  }
   burst(p)
   beep(95)
 }
@@ -505,7 +610,7 @@ function attacks(dt) {
       }
   }
   if (!pickup && time >= delay) pickup = drop()
-  if (pickup && time - delay > 1.5) {
+  if (pickup && time - delay > (mayhem() && time >= 20 ? 0.55 : 1.5)) {
     const q = closest(pickup, items)
     const dir = Math.atan2(q.y - pickup.y, q.x - pickup.x)
     pickup.x += dt * 240 * cos(dir)
@@ -522,7 +627,7 @@ function attacks(dt) {
           bombs.push({ x: p.x, y: p.y, owner: p, q, until: time + 0.8 })
           break
         case 'heart':
-          p.hp += 2
+          p.hp = mayhem() ? Math.min(14, p.hp + 2) : p.hp + 2
           burst({ ...p, color: pink })
           break
         case 'shield':
@@ -532,7 +637,7 @@ function attacks(dt) {
           p.shots = battleMode === 5 ? 3 : 4
       }
       pickup = null
-      delay = time + [0, 2.6, 0.85, 0, 2, 1][battleMode]
+      delay = time + [0, 2.6, 0.85, 0, 2, time >= 20 ? 0.45 : 1][battleMode]
       beep(900)
     }
     if (p.shots && p.next <= time) {
@@ -558,7 +663,7 @@ function attacks(dt) {
     b.y += dt * b.vy
     let p = items.find((p) => p !== b.owner && len(p.x - b.x, p.y - b.y) < 29)
     if (p) {
-      damage(p)
+      damage(p, 2, b.owner)
       return false
     }
     return len(b.x, b.y) < R
@@ -572,7 +677,7 @@ function attacks(dt) {
     for (const p of items) {
       const distance = len(b.x - p.x, b.y - p.y)
       if (p !== b.owner && distance <= 78)
-        damage(p, p === b.q && distance <= 26 ? 5 : 1)
+        damage(p, p === b.q && distance <= 26 ? 5 : 1, b.owner)
     }
     return false
   })
@@ -987,6 +1092,32 @@ function draw() {
         line(p, l, p.color, 3)
         circle(l.x, l.y, 5, p.color, 2)
       }
+  if (mayhem()) {
+    if (!finale && time >= 37) {
+      c.globalAlpha = 0.34
+      label(num(Math.ceil(mayhemDuration - time)), 0, 0, 140, yellow)
+      c.globalAlpha = 1
+    }
+    for (const b of bullets)
+      line(
+        { x: b.x - b.vx * 0.042, y: b.y - b.vy * 0.042 },
+        b,
+        b.owner.color,
+        4,
+      )
+    for (const p of items) {
+      for (let i = 5; i > 0; i--) {
+        c.globalAlpha = (6 - i) * 0.055
+        circle(
+          p.x - p.vx * i * 0.027,
+          p.y - p.vy * i * 0.027,
+          p.r - i * 2,
+          p.color,
+        )
+      }
+    }
+    c.globalAlpha = 1
+  }
   if (team) effects()
   for (let b of bullets) circle(b.x, b.y, 5, yellow)
   for (let p of particles) circle(p.x, p.y, p.life * 12, p.color)
@@ -1019,7 +1150,11 @@ function draw() {
       } else label(p.icon, p.x, p.y + 2, 29)
       let y = p.y > 190 ? p.y - 35 : p.y + 36,
         x = Math.max(-197, Math.min(197, p.x))
-      let txt = (p.name || p.icon) + ' · ' + num(p.hp)
+      let txt =
+        (p.name || p.icon) +
+        ' · ' +
+        num(p.hp) +
+        (mayhem() && !finale ? '  ★' + num(p.points) : '')
       c.font = '900 15px v'
       let w = Math.min(164, c.measureText(txt).width + 12)
       c.fillStyle = ink
@@ -1046,6 +1181,7 @@ function draw() {
       if (p.shots) weapon(p.x + 19, p.y + 9)
     } else circle(p.x - p.r * 0.3, p.y - p.r * 0.38, p.r * 0.19, '#ffffffbc')
   }
+  if (mayhem()) mayhemOverlay()
   if (!team && !shatter) machines()
   let info = team
     ? lang === 'fa'
@@ -1073,7 +1209,16 @@ function draw() {
     if (!team || items.length) label('🏆', 0, -56, 50)
     label(info, 0, 9, 30, lime, 440)
   }
-  const message = info + ' · ' + num(Math.floor(time)) + ' ' + tr('seconds')
+  if (mayhem() && phase !== 'end')
+    info =
+      mayhemStage() +
+      (finale
+        ? ''
+        : ' · ' + num(Math.ceil(mayhemDuration - time)) + ' ' + tr('seconds'))
+  const message =
+    mayhem() && !finale
+      ? info
+      : info + ' · ' + num(Math.floor(time)) + ' ' + tr('seconds')
   if (canvas.height > canvas.width)
     window.drawPortrait?.(
       c,
@@ -1112,7 +1257,9 @@ function frame(t) {
     if (last && t > last)
       fps = fps ? fps * 0.92 + (0.08 * 1000) / (t - last) : 1000 / (t - last)
     monitor(t - last)
-    acc += Math.min(0.06, (t - last) / 1000) * Number($('speed').value)
+    acc +=
+      Math.min(0.06, (t - last) / 1000) *
+      (mayhem() ? 1 : Number($('speed').value))
     const step = !team && items.length > 4000 ? 1 / 60 : 1 / 120
     const started = performance.now()
     while (acc >= step && phase === 'play') {

@@ -130,7 +130,7 @@ const modeText = {
     ],
     [
       'Mayhem',
-      'Grab guns, bombs, hearts and shields. A shield blocks one hit.',
+      'Score a star per knockout for 40 seconds. Teams respawn and drops accelerate after 20 seconds. Leaders start the elimination final with a shield.',
     ],
     [
       'Classic',
@@ -185,7 +185,7 @@ const modeText = {
     ],
     [
       'Хаос',
-      'Собирайте оружие, бомбы, сердца и щиты. Щит защищает от одного удара.',
+      'За 40 секунд набирайте звёзды за нокауты. Команды возрождаются. Через 20 секунд бонусы появляются чаще. Лидеры начинают финал на выбывание со щитом.',
     ],
     [
       'Классика',
